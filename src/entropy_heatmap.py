@@ -117,3 +117,115 @@ fig.tight_layout()
 fig.savefig(sys.argv[3], dpi=150)
 plt.show() #uncomment this line if you want to display the plot interactively
 plt.close()
+
+
+### Making a condensed version of the heatmap to be a little more reader friendly
+## Will contain less variant groups (similar to Troyano-Hernaez et al)
+
+def plot_group_entropy_heatmap(frequency_file, mapping_df, output_file):
+    from pathlib import Path
+
+    frequencies = pd.read_csv(frequency_file)
+
+    # Label-based grouping. Unresolved labels stay unassigned.
+    labels = frequencies["variant"].fillna("").astype(str)
+    frequencies["group"] = pd.NA
+
+    for group in ["N", "O", "P"]:
+        frequencies.loc[labels.eq(group), "group"] = group
+
+    # Recognized group-M subtype combinations and conventional CRF labels.
+    m_subtypes = labels.str.fullmatch(
+        r"(?:A[1-8]?|B|C|D|F[12]?|G|H|J|K|L)+",
+        na=False
+    )
+    m_crfs = labels.str.fullmatch(
+        r"\d+_(?:[A-Za-z0-9]+)",
+        na=False
+    )
+    frequencies.loc[m_subtypes | m_crfs | labels.eq("M"), "group"] = "M"
+
+    # Report labels that cannot be confidently assigned by these rules.
+    unresolved = frequencies.loc[
+        frequencies["group"].isna(), "variant"
+    ].drop_duplicates()
+    print("Labels excluded from M/N/O/P:", unresolved.tolist())
+
+    # The pooled sample includes all labels, including unresolved ones.
+    pooled = frequencies.copy()
+    pooled["group"] = "HIV-1 pooled sample"
+    grouped = frequencies.dropna(subset=["group"]).copy()
+    combined = pd.concat([pooled, grouped], ignore_index=True)
+
+    # Sum counts, not entropy values or percentages.
+    counts = combined.groupby(
+        ["group", "alignment_column", "amino_acid"],
+        dropna=False
+    )["count"].sum().reset_index()
+
+    totals = counts.groupby(
+        ["group", "alignment_column"]
+    )["count"].transform("sum")
+
+    counts["entropy_term"] = np.nan
+    valid = (counts["count"] > 0) & (totals > 0)
+    probabilities = counts.loc[valid, "count"] / totals.loc[valid]
+    counts.loc[valid, "entropy_term"] = (
+        -probabilities * np.log2(probabilities)
+    )
+
+    entropy = counts.groupby(
+        ["group", "alignment_column"]
+    )["entropy_term"].sum(min_count=1).reset_index()
+    entropy = entropy.rename(columns={"entropy_term": "entropy_bits"})
+
+    entropy = entropy.merge(
+        mapping_df, on="alignment_column",
+        how="left", validate="many_to_one"
+    ).dropna(subset=["aa_position"])
+    entropy["aa_position"] = entropy["aa_position"].astype(int)
+
+    order = ["HIV-1 pooled sample", "M", "N", "O", "P"]
+    heatmap = entropy.pivot(
+        index="group", columns="aa_position", values="entropy_bits"
+    ).reindex(order).sort_index(axis=1)
+
+    # Count each original variant once, rather than once per CSV row.
+    sizes = combined[
+        ["group", "variant", "group_sequences"]
+    ].drop_duplicates().groupby("group")["group_sequences"].sum()
+    row_labels = [
+        f"{group} (n={int(sizes.get(group, 0))})" for group in order
+    ]
+
+    cmap = plt.get_cmap("viridis").copy()
+    cmap.set_bad("lightgray")
+    fig, ax = plt.subplots(figsize=(14, 3.5))
+    image = ax.imshow(
+        np.ma.masked_invalid(heatmap.to_numpy(dtype=float)),
+        aspect="auto", interpolation="nearest",
+        cmap=cmap, vmin=0, vmax=np.log2(20)
+    )
+    ax.set_yticks(range(len(order)))
+    ax.set_yticklabels(row_labels)
+    ticks = np.arange(0, len(heatmap.columns), 20)
+    ax.set_xticks(ticks)
+    ax.set_xticklabels(heatmap.columns[ticks])
+    ax.set_xlabel("HXB2 p24 amino-acid position")
+    ax.set_title("Pooled and group-specific p24 entropy")
+    fig.colorbar(image, ax=ax, label="Entropy (bits)")
+
+    output_path = Path(output_file)
+    condensed_path = output_path.with_name(
+        output_path.stem + "_condensed.png"
+    )
+    entropy.to_csv(condensed_path.with_suffix(".csv"), index=False)
+    fig.tight_layout()
+    fig.savefig(condensed_path, dpi=300)
+    plt.close(fig)
+
+
+plot_group_entropy_heatmap(
+    sys.argv[4], mapping_df, sys.argv[3]
+)
+
