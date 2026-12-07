@@ -1,0 +1,4 @@
+major_region,paired_residues,excluded_residues,spearman_rho,status
+NTD,140,5,0.2407609884677983,ok
+IDR,7,0,-0.42857142857142866,ok
+CTD,69,10,0.2952164342143085,ok

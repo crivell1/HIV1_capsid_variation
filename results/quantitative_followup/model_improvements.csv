@@ -1,0 +1,5 @@
+region_scheme,compared_with,delta_training_r_squared
+major_region,region_only,0.03522226191970246
+major_region,rsa_only,0.0020089798386883073
+minor_region,region_only,0.017410977269565198
+minor_region,rsa_only,0.06133187539939233

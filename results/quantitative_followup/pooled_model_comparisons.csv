@@ -1,0 +1,7 @@
+region_scheme,model,reference_region,positions,training_r_squared,training_rmse_bits
+major_region,region_only,CTD,216,0.0006154945416294577,0.39859755014718323
+major_region,rsa_only,CTD,216,0.03382877662264361,0.39191814269641406
+major_region,region_and_rsa,CTD,216,0.035837756461331916,0.39151046890871627
+minor_region,region_only,B-hairpin,216,0.07774967475247074,0.3829064902988747
+minor_region,rsa_only,B-hairpin,216,0.03382877662264361,0.39191814269641406
+minor_region,region_and_rsa,B-hairpin,216,0.09516065202203594,0.379274861358679
