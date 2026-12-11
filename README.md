@@ -15,7 +15,8 @@ We will use the HIV1 reference genome of Hxb2 - this is downloadable from the LA
 Figure to recreate:
 ![](https://github.com/user-attachments/assets/4dc0b15e-7425-423c-9f63-f8cfaf655603)
 
-
+Link to the slides:
+https://docs.google.com/presentation/d/15L4faRawPZ-9APwCQdMACcit3T-fyWZk/edit?usp=share_link&ouid=107332972527227302114&rtpof=true&sd=true
 
 This paper utilizes the LANL in order to do a conservation analysis for each variant of HIV1 in the database. 
 LANL HIV1 database link: https://www.hiv.lanl.gov/components/sequence/HIV/search/search.html
